@@ -1,8 +1,22 @@
-# Chatbot documental clínico — TFGiA
+# Asistente documental clínico — TFG
 
-Proyecto de fin de grado con vocación de aplicación real en una asociación médica: un asistente que responde preguntas **exclusivamente desde la documentación interna** de la asociación y, en paralelo, recoge datos anonimizados para estadísticas de consultas.
+Proyecto de fin de grado con vocación de aplicación real en una asociación del ámbito sanitario: un asistente que responde preguntas **exclusivamente desde la documentación interna** de la asociación y, en paralelo, recoge datos minimizados para estadísticas de consultas.
 
 > **Estado actual:** fase de diseño. Todavía no hay código implementado.
+
+---
+
+## Alcance de este repositorio
+
+Este repositorio público contiene únicamente el resumen del proyecto, la hoja de ruta y el material que se decida publicar.
+
+**No forma parte de este repositorio:**
+
+- El corpus documental real de la asociación.
+- Datos de pacientes o cualquier identificador personal.
+- La documentación interna completa del TFG.
+
+La documentación ampliada se mantiene fuera del repositorio público para evitar publicar material sensible o sujeto a confidencialidad.
 
 ---
 
@@ -31,7 +45,7 @@ Volumen estimado del corpus: **~1.000 páginas** en PDF/Word, con actualizacione
 | Capa agéntica **acotada** | Cerrada | Solo para decidir entre responder desde RAG o capturar datos estructurados. |
 | Enfoque A / B / C de infraestructura | **Abierta** | Falta definir coste objetivo y si el despliegue será cloud UE, *on-premise* o híbrido. |
 
-Detalle completo en [AproximacionInicial.md](AproximacionInicial.md).
+Las decisiones se registran aquí de forma resumida. El análisis técnico completo no se publica en este repositorio.
 
 ---
 
@@ -47,8 +61,6 @@ El orden no es arbitrario: en RAG clínico el techo de precisión lo ponen los d
 | 3. Generación y control | ⏳ Pendiente | Orquestación dual, citas verificables y *guardrails*. |
 | 4. Evaluación cuantitativa | ⏳ Pendiente | Evaluar recuperación y generación por separado + *Golden Dataset*. |
 
-Detalle en [EstudioTecnicoRAG.md](EstudioTecnicoRAG.md).
-
 ---
 
 ## Bitácora de avances
@@ -57,7 +69,7 @@ Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, 
 
 ### Paso 1 — Encuadre del problema
 
-- Definido el dominio: asociación médica, gestión de consultas de pacientes.
+- Definido el dominio: asociación del ámbito sanitario, gestión de consultas de pacientes.
 - Identificados los dos productos simultáneos: respuesta documental + estadísticas.
 - Estimado el corpus en ~1.000 páginas con formatos PDF y `.docx`.
 
@@ -88,6 +100,12 @@ Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, 
 - Ordenado el estudio por impacto real: datos → recuperación → generación → evaluación.
 - Completado el Bloque 0 con los tres principios rectores: separación *offline/online*, *garbage in, garbage out* y evaluación desacoplada.
 
+### Paso 7 — Separación del repositorio público
+
+- Creado el repositorio público `clinical-document-assistant`.
+- Retirados del README los enlaces a documentos internos que no forman parte del repositorio.
+- Establecido que el corpus real y la documentación completa del TFG no se publican.
+
 ---
 
 ## Cómo mantener este README
@@ -95,7 +113,8 @@ Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, 
 - No borrar entradas de la bitácora: el TFG también se defiende con el proceso.
 - Cada sesión nueva añade una entrada corta con el formato `Paso N — Título`.
 - Cuando se cierre una decisión abierta, moverla en la tabla de "Abierta" a "Cerrada" y añadir el motivo en la bitácora.
-- Antes de escribir código de implementación, conviene tener un `CONTEXT.md` con el diseño en estado `APROBADO`.
+- No incluir en este repositorio datos de pacientes, documentos reales de la asociación ni identificadores personales.
+- Antes de escribir código de implementación, conviene tener el diseño interno en estado `APROBADO`.
 
 ---
 
