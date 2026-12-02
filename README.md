@@ -39,11 +39,14 @@ Volumen estimado del corpus: **~1.000 páginas** en PDF/Word, con actualizacione
 | --- | --- | --- |
 | Descartar *fine-tuning* para inyectar conocimiento | Cerrada | No garantiza fidelidad ni citas; cada cambio obligaría a reentrenar. |
 | Descartar inyección directa de todo el contexto | Cerrada | ~500k–800k tokens por turno; coste, latencia y *lost in the middle*. |
-| Descartar *GraphRAG* como arquitectura base | Cerrada | Complejidad innecesaria para ~1.000 páginas y dilución de matices clínicos. |
+| Descartar *GraphRAG* como arquitectura base | Cerrada | Complejidad innecesaria para ~1.000 páginas y dilución de matices clínicos. **Matizada (2026-12):** el informe *"Router semántico vs Rag híbrido - Comparativa"* propone usar *GraphRAG* como **ruta** del *router semántico*, no como arquitectura base. |
+| *GraphRAG* como **ruta** del *router semántico* (`RAG Híbrido` ↔ *GraphRAG*) | Candidata | Propuesta en el informe comparativo: el *router* enruta consultas puntuales/literales a RAG Híbrido y consultas relacionales/transversales a *GraphRAG*. Sólo se activa el coste de *GraphRAG* cuando la consulta lo requiere. |
 | RAG híbrido (`BM25` + *embeddings*) + *reranking* | Candidata principal | Similitud semántica + términos exactos + reordenación antes del LLM. |
 | Metadatos obligatorios por fragmento | Cerrada | `tipo_documento`, `fecha_vigencia`, `version`, `sección`, `página`. |
 | Capa agéntica **acotada** | Cerrada | Solo para decidir entre responder desde RAG o capturar datos estructurados. |
 | Enfoque A / B / C de infraestructura | **Abierta** | Falta definir coste objetivo y si el despliegue será cloud UE, *on-premise* o híbrido. |
+
+Material relacionado: [*Router semántico vs Rag híbrido - Comparativa.pdf*](Router%20sem%C3%A1ntico%20vs%20Rag%20h%C3%ADbrido%20-%20Comparativa.pdf) — informe técnico de la propuesta de *Router Semántico* + RAG Híbrido + *GraphRAG*.
 
 Las decisiones se registran aquí de forma resumida. El análisis técnico completo no se publica en este repositorio.
 
@@ -106,6 +109,12 @@ Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, 
 - Retirados del README los enlaces a documentos internos que no forman parte del repositorio.
 - Establecido que el corpus real y la documentación completa del TFG no se publican.
 
+### Paso 8 — Router Semántico y *GraphRAG* como ruta
+
+- Añadido el informe técnico *Router semántico vs Rag híbrido - Comparativa.pdf*.
+- Propuesta: un **Router Semántico** en la capa de entrada que enrute cada consulta —consultas puntuales/literales a RAG Híbrido, consultas relacionales/transversales a *GraphRAG*.
+- Consecuencia: la decisión de *GraphRAG* como arquitectura base se mantiene, pero se matiza: ahora se evalúa como **ruta** especializada, activando su coste solo cuando la consulta lo requiere.
+
 ---
 
 ## Cómo mantener este README
@@ -121,3 +130,5 @@ Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, 
 ## Próximo hito
 
 Desarrollar el **Bloque 1: ingesta y jerarquía documental**: convertir un protocolo de ejemplo en Markdown con metadatos y diseñar el *chunking* estructural que conserve títulos de sección y tablas completas. Después, cerrar la decisión A/B/C antes de tocar dependencias o servicios.
+
+Con el visto bueno de la decisión, incorporar el **Router Semántico** propuesto en el informe comparativo como parte del diseño de recuperación (Bloque 2): RAG Híbrido para consultas puntuales y *GraphRAG* como ruta para consultas relacionales.
