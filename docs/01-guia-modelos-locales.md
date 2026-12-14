@@ -84,7 +84,7 @@ Para ilustrar cómo se traducen estos parámetros técnicos en la práctica, la 
 
 Según estas referencias, [Gemma-2-9b-it](https://huggingface.co/bartowski/gemma-2-9b-it-GGUF) destacaba por su redacción y desempeño en español, mientras que [Meta-Llama-3.1-8B-Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) sobresalía por velocidad y ventana de contexto.
 
-> **Nota de evolución del proyecto:** Empleamos `Gemma-2-9b-it` y `Meta-Llama-3.1-8B-Instruct` como referencias iniciales para dimensionar el consumo de VRAM. En la fase definitiva de nuestro sistema RAG clínico descartamos ambos modelos en favor de **`Qwen3-8B` (`Q4_K_M`)** por su menor tasa de alucinaciones y mejor equilibrio para concurrencia en 8 GB de VRAM.
+> **Nota de evolución del proyecto:** Empleamos `Gemma-2-9b-it` y `Meta-Llama-3.1-8B-Instruct` como referencias iniciales para dimensionar el consumo de VRAM. En la fase definitiva de nuestro sistema RAG clínico descartamos ambos modelos en favor de **`Qwen3-8B` (`Q4_K_M`)** por su menor tasa de alucinaciones y mejor equilibrio para concurrencia en 8 GB de VRAM (véase [04-seleccion-modelo-qwen3-8b.md](04-seleccion-modelo-qwen3-8b.md)).
 
 ## 3. Capacidad de memoria: Ventana de contexto y límites en hardware local
 

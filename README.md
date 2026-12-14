@@ -51,10 +51,10 @@ El sistema está diseñado para ejecutarse en **Windows 11 Education sin privile
 ## Documentación técnica (`docs/`)
 
 1. [`docs/01-guia-modelos-locales.md`](docs/01-guia-modelos-locales.md) — Fundamentos de SLM, MoE, cuantización GGUF, cálculo de VRAM y stack local.
-2. [`docs/02-arquitectura-e-inferencia.md`] — Comparativa de servidores (`KoboldCpp`, `Ollama`, `llama-server`) y diseño de concurrencia en 8 GB de VRAM.
-3. [`docs/03-preparacion-datos-rag.md`] — Pipeline ETL, consolidación en Markdown, selección de `BAAI/bge-m3` y Qdrant embebido.
-4. `docs/04-seleccion-modelo-qwen3-8b.md` — Evaluación comparativa de SLMs y justificación clínica/técnica de `Qwen3-8B`.
-5. [`docs/Router semántico vs Rag híbrido - Comparativa.pdf`](Router%20sem%C3%A1ntico%20vs%20Rag%20h%C3%ADbrido%20-%20Comparativa.pdf) — Informe de investigación previo sobre *Router Semántico*, privacidad RGPD y evaluación de *GraphRAG*.
+2. [`docs/02-arquitectura-e-inferencia.md`](docs/02-arquitectura-e-inferencia.md) — Comparativa de servidores (`KoboldCpp`, `Ollama`, `llama-server`) y diseño de concurrencia en 8 GB de VRAM.
+3. [`docs/03-preparacion-datos-rag.md`](docs/03-preparacion-datos-rag.md) — Pipeline ETL, consolidación en Markdown, selección de `BAAI/bge-m3` y Qdrant embebido.
+4. [`docs/04-seleccion-modelo-qwen3-8b.md`](docs/04-seleccion-modelo-qwen3-8b.md) — Evaluación comparativa de SLMs y justificación clínica/técnica de `Qwen3-8B`.
+5. [`docs/Router semántico vs Rag híbrido - Comparativa.pdf`](docs/Router%20sem%C3%A1ntico%20vs%20Rag%20h%C3%ADbrido%20-%20Comparativa.pdf) — Informe de investigación previo sobre *Router Semántico*, privacidad RGPD y evaluación de *GraphRAG*.
 
 ---
 
