@@ -1,22 +1,22 @@
 # Asistente documental clínico — TFG
 
-Proyecto de fin de grado con vocación de aplicación real en una asociación del ámbito sanitario: un asistente que responde preguntas **exclusivamente desde la documentación interna** de la asociación y, en paralelo, recoge datos minimizados para estadísticas de consultas.
+Proyecto de fin de grado con vocación de aplicación real en una asociación del ámbito sanitario: un asistente que responde preguntas **exclusivamente desde la documentación interna** sobre colangiocarcinoma y tumores de vías biliares y, en paralelo, recoge datos minimizados para estadísticas de consultas.
 
-> **Estado actual:** fase de diseño. Todavía no hay código implementado.
+Hemos desplegado un **entorno de inferencia local** en espacio de usuario basado en el servidor **`llama-server`** (`llama.cpp`), ejecutando el **modelo pequeño de lenguaje (SLM) de pesos abiertos `Qwen3-8B` cuantizado en formato GGUF (`Q4_K_M`)** mediante aceleración por hardware **CUDA** en una GPU de 8 GB de VRAM, integrado con un **backend en Python/FastAPI**, *embeddings* híbridos **`BAAI/bge-m3`** y persistencia en **Qdrant embebido** sobre CPU/RAM.
+
+> **Estado actual:** arquitectura técnica y preparación documental completadas (Fase 1). Pendiente de implementación de los scripts de ingesta, backend e interfaz y su validación con la batería de pruebas clínicas.
 
 ---
 
 ## Alcance de este repositorio
 
-Este repositorio público contiene únicamente el resumen del proyecto, la hoja de ruta y el material que se decida publicar.
+Este repositorio público contiene la documentación técnica, la hoja de ruta, el registro de decisiones de arquitectura y el material que se decida publicar para el TFG.
 
 **No forma parte de este repositorio:**
 
-- El corpus documental real de la asociación.
+- El corpus documental real de la asociación (cuando esté sujeto a confidencialidad o restricciones de redistribución).
 - Datos de pacientes o cualquier identificador personal.
-- La documentación interna completa del TFG.
-
-La documentación ampliada se mantiene fuera del repositorio público para evitar publicar material sensible o sujeto a confidencialidad.
+- Pesos de modelos (`.gguf`), binarios ejecutables (`llama-server.exe` y DLLs de CUDA) ni índices vectoriales generados (`storage/qdrant_db/`).
 
 ---
 
@@ -24,12 +24,37 @@ La documentación ampliada se mantiene fuera del repositorio público para evita
 
 Construir un sistema que:
 
-1. Responda a pacientes con **trazabilidad clínica**: documento, versión, sección/página y abstención segura cuando la respuesta no consta en la documentación.
-2. Respete la **jerarquía de fuentes**: protocolos vigentes > casos prácticos > históricos de preguntas.
+1. Responda a pacientes con **trazabilidad clínica**: documento, versión, sección/página y abstención segura (*Closed-Book QA*) cuando la respuesta no consta en la documentación.
+2. Respete la **jerarquía de fuentes** y la vigencia temporal (por ejemplo, priorizando el Consenso Internacional de 2026 frente a guías previas de 2022).
 3. Capture para estadísticas solo `provincia`, `sexo`, `edad` (por tramos), `antecedentes clínicos` y `motivo de consulta`, sin identificadores directos ni municipio (RGPD Art. 9).
 4. Separe claramente **información documental** de **consejo médico**: no diagnosticar, no prescribir y derivar urgencias.
 
-Volumen estimado del corpus: **~1.000 páginas** en PDF/Word, con actualizaciones puntuales ~1 vez al trimestre.
+Volumen consolidado del corpus actual: **~100 páginas** (`Base_de_Conocimiento_Unificada.md`, equivalente a 80–120 *chunks*), con actualizaciones mensuales.
+
+---
+
+## Arquitectura definitiva (Entorno Local)
+
+El sistema está diseñado para ejecutarse en **Windows 11 Education sin privilegios de administrador** (instalación íntegra en espacio de usuario) sobre una estación con **Intel Core Ultra 7 265 (20 núcleos)**, **36,5 GB de RAM libre** y **NVIDIA RTX A1000 (8 GB de VRAM)**:
+
+* **Capa GPU (RTX A1000 - 8 GB VRAM):**
+  * **Motor e inferencia:** `llama-server.exe` (`llama.cpp`) cargando el modelo íntegramente en GPU (`-ngl 99 -fa --parallel 4 -c 8192`).
+  * **Modelo generativo:** `Qwen3-8B` cuantizado en `Q4_K_M` (~5 GB en GGUF), seleccionado por su baja tasa de alucinaciones (4,8 % en Vectara) y por dejar ~2,5 GB libres para la *KV Cache* de hasta 3–4 consultas concurrentes (10–15 tokens/s).
+* **Capa CPU y RAM (20 núcleos / 36,5 GB RAM):**
+  * **Embeddings híbridos:** `BAAI/bge-m3` (~2,27 GB en RAM), que genera en una sola pasada vectores densos y dispersos (léxicos) soportando ventanas de hasta 8.192 tokens.
+  * **Base vectorial:** **Qdrant en modo embebido** (`qdrant-client`, persistido en `./storage/qdrant_db`), sin contenedores Docker ni procesos externos.
+  * **Chunking en dos pasos:** división estructural por encabezados `#` a `####` (`MarkdownHeaderTextSplitter`) seguida de bloques de `1.000` tokens con `150` tokens de solapamiento (`MarkdownTextSplitter`), recuperando los `Top-K = 5` fragmentos más relevantes.
+  * **Backend e interfaz:** servidor **Python + FastAPI** (`app.py`) con *streaming* hacia una interfaz ligera en **HTML/JS puro**, acompañado del script de ingesta mensual (`actualizar_docs.py`) y un **Router Semántico ligero en CPU** para filtrado previo de dominio/urgencias y captura estadística minimizada.
+
+---
+
+## Documentación técnica (`docs/`)
+
+1. [`docs/01-guia-modelos-locales.md`](docs/01-guia-modelos-locales.md) — Fundamentos de SLM, MoE, cuantización GGUF, cálculo de VRAM y stack local.
+2. `docs/02-arquitectura-e-inferencia.md` — Comparativa de servidores (`KoboldCpp`, `Ollama`, `llama-server`) y diseño de concurrencia en 8 GB de VRAM.
+3. `docs/03-preparacion-datos-rag.md` — Pipeline ETL, consolidación en Markdown, selección de `BAAI/bge-m3` y Qdrant embebido.
+4. `docs/04-seleccion-modelo-qwen3-8b.md` — Evaluación comparativa de SLMs y justificación clínica/técnica de `Qwen3-8B`.
+5. [`docs/Router semántico vs Rag híbrido - Comparativa.pdf`](Router%20sem%C3%A1ntico%20vs%20Rag%20h%C3%ADbrido%20-%20Comparativa.pdf) — Informe de investigación previo sobre *Router Semántico*, privacidad RGPD y evaluación de *GraphRAG*.
 
 ---
 
@@ -38,43 +63,42 @@ Volumen estimado del corpus: **~1.000 páginas** en PDF/Word, con actualizacione
 | Decisión | Estado | Motivo |
 | --- | --- | --- |
 | Descartar *fine-tuning* para inyectar conocimiento | Cerrada | No garantiza fidelidad ni citas; cada cambio obligaría a reentrenar. |
-| Descartar inyección directa de todo el contexto | Cerrada | ~500k–800k tokens por turno; coste, latencia y *lost in the middle*. |
-| Descartar *GraphRAG* como arquitectura base | Cerrada | Complejidad innecesaria para ~1.000 páginas y dilución de matices clínicos. **Matizada (2026-12):** el informe *"Router semántico vs Rag híbrido - Comparativa"* propone usar *GraphRAG* como **ruta** del *router semántico*, no como arquitectura base. |
-| *GraphRAG* como **ruta** del *router semántico* (`RAG Híbrido` ↔ *GraphRAG*) | Candidata | Propuesta en el informe comparativo: el *router* enruta consultas puntuales/literales a RAG Híbrido y consultas relacionales/transversales a *GraphRAG*. Sólo se activa el coste de *GraphRAG* cuando la consulta lo requiere. |
-| RAG híbrido (`BM25` + *embeddings*) + *reranking* | Candidata principal | Similitud semántica + términos exactos + reordenación antes del LLM. |
-| Metadatos obligatorios por fragmento | Cerrada | `tipo_documento`, `fecha_vigencia`, `version`, `sección`, `página`. |
-| Capa agéntica **acotada** | Cerrada | Solo para decidir entre responder desde RAG o capturar datos estructurados. |
-| Enfoque A / B / C de infraestructura | **Abierta** | Falta definir coste objetivo y si el despliegue será cloud UE, *on-premise* o híbrido. |
+| Descartar inyección directa de todo el contexto | Cerrada | Alto coste, latencia y *lost in the middle*; inviable en 8 GB de VRAM. |
+| Descartar *GraphRAG* como arquitectura base | Cerrada | Complejidad innecesaria y dilución de matices clínicos. |
+| *GraphRAG* como **ruta** del *router semántico* (`RAG Híbrido` ↔ *GraphRAG*) | **Pospuesta (Línea futura)** | Tras unificar el corpus en un único documento maestro de ~100 páginas (80–120 *chunks*), el RAG híbrido con `BAAI/bge-m3` cubre la recuperación sin asumir el coste de mantener un grafo paralelo en 8 GB de VRAM. |
+| Router Semántico ligero en capa de entrada | Cerrada | Clasificación rápida en CPU para filtrar consultas fuera de dominio, derivar urgencias y registrar estadísticas anonimizadas (RGPD Art. 9). |
+| RAG híbrido (`BAAI/bge-m3` + Qdrant embebido) | Cerrada | Búsqueda híbrida nativa (densa + dispersa) compatible con *chunks* de 1.000 tokens, sin truncado ni servidores externos. Descartados `e5-small` (512 tokens), FAISS y ChromaDB. |
+| Metadatos obligatorios por fragmento | Cerrada | Jerarquía temática (`H1–H4`), documento fuente, página y fragmento original. |
+| Despliegue local *on-premise* (Enfoque B) | Cerrada | Estación de trabajo en Windows 11 Education sin permisos de administrador (`llama-server.exe` + Python/FastAPI). Descartados `KoboldCpp` y `Ollama + AnythingLLM`. |
+| Modelo generativo `Qwen3-8B` (`Q4_K_M`) | Cerrada | 4,8 % de tasa de alucinación en Vectara, ~5 GB en GGUF y margen óptimo para `--parallel 4 -c 8192` en RTX A1000. |
 
-Material relacionado: [*Router semántico vs Rag híbrido - Comparativa.pdf*](Router%20sem%C3%A1ntico%20vs%20Rag%20h%C3%ADbrido%20-%20Comparativa.pdf) — informe técnico de la propuesta de *Router Semántico* + RAG Híbrido + *GraphRAG*.
-
-Las decisiones se registran aquí de forma resumida. El análisis técnico completo no se publica en este repositorio.
+Las decisiones se registran aquí de forma resumida. El análisis técnico detallado se recoge en los documentos de `docs/`.
 
 ---
 
-## Hoja de ruta de estudio
+## Hoja de ruta de estudio y desarrollo
 
 El orden no es arbitrario: en RAG clínico el techo de precisión lo ponen los datos y la recuperación, no el LLM ni el *prompt*.
 
 | Bloque | Estado | Contenido |
 | --- | --- | --- |
 | 0. Anatomía del sistema | ✅ Completado | Flujo *offline* de ingesta vs. flujo *online* de consulta. |
-| 1. Ingesta, jerarquía y *chunking* | ⏭️ Siguiente | PDF/Word → Markdown estructurado → fragmentos con contexto. |
-| 2. Búsqueda híbrida + *reranking* | ⏳ Pendiente | `BM25`, *embeddings*, fusión RRF y *cross-encoder*. |
-| 3. Generación y control | ⏳ Pendiente | Orquestación dual, citas verificables y *guardrails*. |
-| 4. Evaluación cuantitativa | ⏳ Pendiente | Evaluar recuperación y generación por separado + *Golden Dataset*. |
+| 1. Ingesta, jerarquía y *chunking* | ✅ Completado | Consolidación en `Base_de_Conocimiento_Unificada.md` (~100 pág.), jerarquía `H1–H4` y *chunks* de 1.000/150 tokens. |
+| 2. Búsqueda híbrida + *reranking* | 🔄 Diseño cerrado | `BAAI/bge-m3` + Qdrant embebido (`Top-K = 5`); pendiente implementación en Python y validación de *reranker* (`bge-reranker-v2-m3`). |
+| 3. Generación y control | 🔄 Diseño cerrado | `llama-server.exe` + `Qwen3-8B` (`Q4_K_M`) + *Closed-Book QA*; pendiente implementación de `app.py`, Router Semántico ligero y frontend. |
+| 4. Evaluación cuantitativa | ⏳ Pendiente | Batería de 15–20 consultas clínicas de control (tablas densas y preguntas trampa sin respuesta). |
 
 ---
 
 ## Bitácora de avances
 
-Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, **por qué** y **qué queda abierto**.
+Registro cronológico de pasos. Cada entrada indica **qué se decidió**, **por qué** y **qué queda abierto**.
 
 ### Paso 1 — Encuadre del problema
 
 - Definido el dominio: asociación del ámbito sanitario, gestión de consultas de pacientes.
 - Identificados los dos productos simultáneos: respuesta documental + estadísticas.
-- Estimado el corpus en ~1.000 páginas con formatos PDF y `.docx`.
+- Estimado el corpus inicial en ~1.000 páginas con formatos PDF y `.docx`.
 
 ### Paso 2 — Evaluación de enfoques
 
@@ -115,6 +139,23 @@ Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, 
 - Propuesta: un **Router Semántico** en la capa de entrada que enrute cada consulta —consultas puntuales/literales a RAG Híbrido, consultas relacionales/transversales a *GraphRAG*.
 - Consecuencia: la decisión de *GraphRAG* como arquitectura base se mantiene, pero se matiza: ahora se evalúa como **ruta** especializada, activando su coste solo cuando la consulta lo requiere.
 
+### Paso 9 — Consolidación del corpus y diseño del pipeline RAG
+
+- Completada la Fase 1 de preparación de datos: unificación de guías clínicas (ESMO 2022, Consenso 2026) y materiales para pacientes (ATUVIBI) en `Base_de_Conocimiento_Unificada.md` (~100 páginas, ~80–120 *chunks*), resolviendo contradicciones cronológicas.
+- Seleccionado **`BAAI/bge-m3`** frente a `intfloat/multilingual-e5-small` (limitado a 512 tokens) para soportar *chunks* de 1.000 tokens sin truncar tablas clínicas.
+- Seleccionado **Qdrant en modo embebido** frente a FAISS y ChromaDB por su soporte nativo de búsqueda híbrida (densa + dispersa) y ejecución sin privilegios.
+
+### Paso 10 — Cierre de infraestructura local sin privilegios
+
+- Seleccionado el **Enfoque B (despliegue local *on-premise*)** en Windows 11 Education sin permisos de administrador (20 núcleos CPU, 36,5 GB RAM, NVIDIA RTX A1000 8 GB VRAM).
+- Elegida la arquitectura **`llama-server.exe` + Python/FastAPI + HTML/JS puro**, descartando `KoboldCpp` y `Ollama + AnythingLLM Desktop`.
+- Acotado el reparto de carga: LLM en GPU (`-ngl 99 -fa --parallel 4 -c 8192`) y *embeddings* + Qdrant + FastAPI en CPU/RAM.
+
+### Paso 11 — Selección de `Qwen3-8B` y acotación de *GraphRAG* como línea futura
+
+- Seleccionado **`Qwen3-8B` (`Q4_K_M`, ~5 GB)** frente a `Gemma-2-9b-it`, `Llama-3.1-8B-Instruct`, `Qwen 3.5 9B`, `Granite 4.2 8B` y `MedGemma 1.5 4B`, priorizando su tasa de alucinación del 4,8 % en Vectara y su margen de VRAM para concurrencia.
+- Revisado el alcance del *Router Semántico*: se mantiene su función ligera en CPU (filtrado de dominio, urgencias y estadísticas minimizadas RGPD Art. 9), pero se pospone **GraphRAG** como línea futura al haberse consolidado el corpus en ~100 páginas estructuradas.
+
 ---
 
 ## Cómo mantener este README
@@ -122,13 +163,13 @@ Registro cronológico de pasos. Cada entrada debe indicar **qué se decidió**, 
 - No borrar entradas de la bitácora: el TFG también se defiende con el proceso.
 - Cada sesión nueva añade una entrada corta con el formato `Paso N — Título`.
 - Cuando se cierre una decisión abierta, moverla en la tabla de "Abierta" a "Cerrada" y añadir el motivo en la bitácora.
-- No incluir en este repositorio datos de pacientes, documentos reales de la asociación ni identificadores personales.
-- Antes de escribir código de implementación, conviene tener el diseño interno en estado `APROBADO`.
+- No incluir en este repositorio datos de pacientes, documentos privados ni identificadores personales.
 
 ---
 
 ## Próximo hito
 
-Desarrollar el **Bloque 1: ingesta y jerarquía documental**: convertir un protocolo de ejemplo en Markdown con metadatos y diseñar el *chunking* estructural que conserve títulos de sección y tablas completas. Después, cerrar la decisión A/B/C antes de tocar dependencias o servicios.
-
-Con el visto bueno de la decisión, incorporar el **Router Semántico** propuesto en el informe comparativo como parte del diseño de recuperación (Bloque 2): RAG Híbrido para consultas puntuales y *GraphRAG* como ruta para consultas relacionales.
+Implementar el flujo completo sobre Python/FastAPI y `llama-server.exe`:
+1. Script de ingesta `actualizar_docs.py` (fragmentación en dos pasos de `Base_de_Conocimiento_Unificada.md` e indexación en Qdrant embebido con `BAAI/bge-m3`).
+2. Lanzador de `llama-server.exe` con `Qwen3-8B` (`Q4_K_M`) y backend `app.py` con *streaming*, *System Prompt* de *Closed-Book QA* y registro estadístico minimizado.
+3. Validación con la batería de **15–20 consultas clínicas de control** antes del despliegue definitivo.
