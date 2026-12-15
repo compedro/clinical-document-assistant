@@ -156,6 +156,12 @@ Registro cronológico de pasos. Cada entrada indica **qué se decidió**, **por 
 - Seleccionado **`Qwen3-8B` (`Q4_K_M`, ~5 GB)** frente a `Gemma-2-9b-it`, `Llama-3.1-8B-Instruct`, `Qwen 3.5 9B`, `Granite 4.2 8B` y `MedGemma 1.5 4B`, priorizando su tasa de alucinación del 4,8 % en Vectara y su margen de VRAM para concurrencia.
 - Revisado el alcance del *Router Semántico*: se mantiene su función ligera en CPU (filtrado de dominio, urgencias y estadísticas minimizadas RGPD Art. 9), pero se pospone **GraphRAG** como línea futura al haberse consolidado el corpus en ~100 páginas estructuradas.
 
+### Paso 12 — Validación de `llama-server` en hardware real y prueba de acceso remoto
+
+- Validada la ejecución local de `llama-server.exe` (`llama.cpp` con CUDA 12.4) cargando `Qwen3-8B` (`Q4_K_M`) íntegramente en la GPU NVIDIA RTX A1000 (`-ngl 99 -c 8192`), restringido a `127.0.0.1:8080` y protegido con `--api-key`, registrando ~5,8 GB de VRAM ocupados y ~32,17 tokens/s en prueba unitaria.
+- Verificada la conectividad externa desde la red restringida del instituto mediante **Microsoft Dev Tunnels** (`devtunnel.exe`, autenticado con GitHub sobre HTTPS/puerto 443), tras descartar la exposición directa en LAN, Cloudflare Quick Tunnel, túnel SSH inverso, LocalTunnel, ngrok y máquina virtual por bloqueos de firewall/DPI, falta de permisos de administrador o intervención del antivirus.
+- **Queda abierto:** documentar el despliegue completo cuando el túnel apunte al backend **Python/FastAPI (`app.py`)** manteniendo `llama-server` solo en bucle local, validar el consumo de VRAM con los flags de concurrencia (`-fa --parallel 4`) y ajustar la gestión del modo *thinking* (`<think>`) en el flujo RAG.
+
 ---
 
 ## Cómo mantener este README
