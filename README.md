@@ -84,7 +84,7 @@ El orden no es arbitrario: en RAG clínico el techo de precisión lo ponen los d
 | --- | --- | --- |
 | 0. Anatomía del sistema | ✅ Completado | Flujo *offline* de ingesta vs. flujo *online* de consulta. |
 | 1. Ingesta, jerarquía y *chunking* | ✅ Completado | Consolidación en `Base_de_Conocimiento_Unificada.md` (~100 pág.), jerarquía `H1–H4` y *chunks* de 1.000/150 tokens. |
-| 2. Búsqueda híbrida + *reranking* | 🔄 Diseño cerrado | `BAAI/bge-m3` + Qdrant embebido (`Top-K = 5`); pendiente implementación en Python y validación de *reranker* (`bge-reranker-v2-m3`). |
+| 2. Búsqueda híbrida + *reranking* | 🔄 Prototipo validado | `BAAI/bge-m3` + Qdrant embebido validados en consola (84 *chunks*, RRF `Top-K = 5`); pendiente integración en `app.py`, ajuste de `Top-K` bajo concurrencia y valoración de *reranker* (`bge-reranker-v2-m3`). |
 | 3. Generación y control | 🔄 Diseño cerrado | `llama-server.exe` + `Qwen3-8B` (`Q4_K_M`) + *Closed-Book QA*; pendiente implementación de `app.py`, Router Semántico ligero y frontend. |
 | 4. Evaluación cuantitativa | ⏳ Pendiente | Batería de 15–20 consultas clínicas de control (tablas densas y preguntas trampa sin respuesta). |
 
@@ -161,6 +161,14 @@ Registro cronológico de pasos. Cada entrada indica **qué se decidió**, **por 
 - Validada la ejecución local de `llama-server.exe` (`llama.cpp` con CUDA 12.4) cargando `Qwen3-8B` (`Q4_K_M`) íntegramente en la GPU NVIDIA RTX A1000 (`-ngl 99 -c 8192`), restringido a `127.0.0.1:8080` y protegido con `--api-key`, registrando ~5,8 GB de VRAM ocupados y ~32,17 tokens/s en prueba unitaria.
 - Verificada la conectividad externa desde la red restringida del instituto mediante **Microsoft Dev Tunnels** (`devtunnel.exe`, autenticado con GitHub sobre HTTPS/puerto 443), tras descartar la exposición directa en LAN, Cloudflare Quick Tunnel, túnel SSH inverso, LocalTunnel, ngrok y máquina virtual por bloqueos de firewall/DPI, falta de permisos de administrador o intervención del antivirus.
 - **Queda abierto:** documentar el despliegue completo cuando el túnel apunte al backend **Python/FastAPI (`app.py`)** manteniendo `llama-server` solo en bucle local, validar el consumo de VRAM con los flags de concurrencia (`-fa --parallel 4`) y ajustar la gestión del modo *thinking* (`<think>`) en el flujo RAG.
+
+### Paso 13 — Validación del prototipo RAG híbrido local (`BAAI/bge-m3` + Qdrant embebido + `llama-server`)
+
+- Implementado y validado el entorno Python en espacio de usuario (`.venv` con `qdrant-client`, `FlagEmbedding`, `langchain-text-splitters` y `httpx`), verificando la carga de `BAAI/bge-m3` exclusivamente en CPU/RAM (`device="cpu"`, `use_fp16=False`) con **0,00 MB de VRAM** ocupados en la GPU.
+- Ejecutado el prototipo de ingesta (`src/ingest.py`) sobre `Base_de_Conocimiento_Unificada.md` en Qdrant embebido (`qdrant_storage`, colección híbrida `documentos_md` con vectores densos de 1.024 dimensiones y dispersos), generando **84 *chunks*** dentro del rango esperado (~80–120).
+- Validado el arranque de `llama-server.exe` con los *flags* definitivos de concurrencia (`-ngl 99 -fa on --parallel 4 -c 8192 --reasoning-budget 0` en `127.0.0.1:8080`), ocupando **7.221 MiB (~7,05 GB) de VRAM** en la RTX A1000 (967 MiB libres) con 4 *slots* de `2.048` tokens (`n_ctx_slot = 2048`).
+- Comprobado el flujo *end-to-end* mediante búsqueda híbrida RRF (`Top-K = 5`) en `src/retriever.py`, obteniendo respuestas fieles con cita de sección en consultas clínicas (fármacos dirigidos `IDH1`/`FGFR2` y sintomatología de obstrucción biliar) y abstención estricta (*"No dispongo de esa información en la documentación."*) en preguntas trampa fuera de dominio.
+- **Queda abierto:** integrar la lógica en el backend **FastAPI (`app.py`)** cargando los modelos una sola vez en memoria, alinear la segmentación de cuatro niveles (`H1–H4`) y el `MarkdownTextSplitter` definitivo, incorporar el Router Semántico ligero en CPU con registro RGPD Art. 9, ajustar `Top-K` (o los *slots* de contexto) para no desbordar `n_ctx_slot = 2048` bajo concurrencia, y documentar el despliegue completo en `docs/`.
 
 ---
 
