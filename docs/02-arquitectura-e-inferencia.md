@@ -30,13 +30,13 @@ Esta doble exigencia marca la primera gran frontera entre las herramientas dispo
 
 Para tomar una decisión fundamentada, contrastamos las tres alternativas en función de su soporte para *embeddings*, su gestión de nuestros 8 GB de VRAM, su facilidad de despliegue sin privilegios y su consumo en reposo:
 
-| Característica | KoboldCpp | `llama-server` (`llama.cpp`) | Ollama Portátil (ZIP) |
-| :--- | :--- | :--- | :--- |
-| **Soporte Embeddings (`/v1/embeddings`)** | **Muy limitado / No nativo.** Requiere soluciones externas. | **Nativo**, aunque requiere levantar una segunda instancia si se sirve vía API en otro puerto. | **Nativo e integrado.** Un solo puerto sirve tanto el LLM como los *embeddings*. |
-| **Gestión de los 8 GB de VRAM** | Estática. El modelo ocupa siempre su espacio fijo en la GPU. | Si cargamos LLM y *embeddings* a la vez en GPU, debemos calcular que su suma sea inferior a 8 GB. | **Dinámica.** Descarga un modelo de la VRAM y carga el otro automáticamente según la petición entrante. |
-| **Despliegue en Windows sin Admin** | **Trivial.** Un único archivo `.exe`. | **Sencillo.** Descomprimir el ZIP + DLLs de CUDA en una carpeta de usuario. | **Medio.** Descomprimir ZIP y configurar variables de entorno (`OLLAMA_MODELS`, `OLLAMA_HOST`). |
-| **Consumo de recursos en reposo** | Muy bajo. | **Mínimo** (el más ligero de los tres). | Medio (mantiene un demonio en segundo plano gestionando los modelos). |
-| **Descarga de modelos** | Manual (archivos `.gguf` desde Hugging Face). | Manual (archivos `.gguf` desde Hugging Face). | **Automática** (`ollama pull`), aunque gestiona sus propios manifiestos y formatos. |
+|Característica|KoboldCpp|`llama-server` (`llama.cpp`)|Ollama Portátil (ZIP)|
+|-|-|-|-|
+|**Soporte Embeddings (`/v1/embeddings`)**|**Muy limitado / No nativo.** Requiere soluciones externas.|**Nativo**, aunque requiere levantar una segunda instancia si se sirve vía API en otro puerto.|**Nativo e integrado.** Un solo puerto sirve tanto el LLM como los *embeddings*.|
+|**Gestión de los 8 GB de VRAM**|Estática. El modelo ocupa siempre su espacio fijo en la GPU.|Si cargamos LLM y *embeddings* a la vez en GPU, debemos calcular que su suma sea inferior a 8 GB.|**Dinámica.** Descarga un modelo de la VRAM y carga el otro automáticamente según la petición entrante.|
+|**Despliegue en Windows sin Admin**|**Trivial.** Un único archivo `.exe`.|**Sencillo.** Descomprimir el ZIP + DLLs de CUDA en una carpeta de usuario.|**Medio.** Descomprimir ZIP y configurar variables de entorno (`OLLAMA_MODELS`, `OLLAMA_HOST`).|
+|**Consumo de recursos en reposo**|Muy bajo.|**Mínimo** (el más ligero de los tres).|Medio (mantiene un demonio en segundo plano gestionando los modelos).|
+|**Descarga de modelos**|Manual (archivos `.gguf` desde Hugging Face).|Manual (archivos `.gguf` desde Hugging Face).|**Automática** (`ollama pull`), aunque gestiona sus propios manifiestos y formatos.|
 
 ## 4. Cómo Resuelven el Flujo RAG en Nuestra RTX A1000 (8 GB)
 
@@ -72,11 +72,11 @@ Al abrir el servicio a usuarios externos, el cuello de botella en concurrencia n
 
 Con **`Qwen3-8B` cuantizado en `Q4_K_M`**, los pesos ocupan aproximadamente **5 GB de VRAM**, lo que nos deja alrededor de **2,5 a 3 GB libres para la caché KV** (la memoria de trabajo donde se almacenan las conversaciones activas y los fragmentos recuperados) tras descontar la sobrecarga del motor. Este margen determina tres regímenes reales de comportamiento según la carga simultánea:
 
-| Nivel de concurrencia | Comportamiento y configuración | Velocidad y latencia esperada |
-| :--- | :--- | :--- |
-| **1 a 2 usuarios simultáneos (Fluidez total)** | Cada usuario dispone de una ventana de contexto de `4096` tokens sin degradación. | Respuesta casi instantánea, entre **25 y 40 tokens/segundo**. |
-| **3 a 4 usuarios simultáneos (Punto dulce máximo)** | Configurando `--parallel 4 -c 8192` (`2048` tokens por usuario; válido para fragmentos compactos o reduciendo `Top-K` bajo alta concurrencia), la GPU procesa las 4 respuestas a la vez. | La velocidad desciende a **10–15 tokens/segundo** por usuario, totalmente aceptable para lectura humana. |
-| **5 o más usuarios simultáneos (Saturación y cola)** | Si llegan 6 o 10 peticiones en el mismo segundo, `llama-server` no se cae, sino que encola las solicitudes excedentes. | El 5.º usuario esperará **10–15 segundos** antes de ver texto. Con 15–20 peticiones concurrentes, la espera supera los 45–60 segundos y puede provocar errores de *timeout* en el navegador del cliente. |
+|Nivel de concurrencia|Comportamiento y configuración|Velocidad y latencia esperada|
+|-|-|-|
+|**1 a 2 usuarios simultáneos (Fluidez total)**|Cada usuario dispone de una ventana de contexto de `4096` tokens sin degradación.|Respuesta casi instantánea, entre **25 y 40 tokens/segundo**.|
+|**3 a 4 usuarios simultáneos (Punto dulce máximo)**|Configurando `--parallel 4 -c 8192` (`2048` tokens por usuario; válido para fragmentos compactos o reduciendo `Top-K` bajo alta concurrencia), la GPU procesa las 4 respuestas a la vez.|La velocidad desciende a **10–15 tokens/segundo** por usuario, totalmente aceptable para lectura humana.|
+|**5 o más usuarios simultáneos (Saturación y cola)**|Si llegan 6 o 10 peticiones en el mismo segundo, `llama-server` no se cae, sino que encola las solicitudes excedentes.|El 5.º usuario esperará **10–15 segundos** antes de ver texto. Con 15–20 peticiones concurrentes, la espera supera los 45–60 segundos y puede provocar errores de *timeout* en el navegador del cliente.|
 
 Conviene precisar que por usuarios **"simultáneos"** entendemos personas que pulsan «Enviar» exactamente en el mismo segundo. En un entorno real donde los usuarios dedican tiempo a leer las respuestas, un sistema configurado con **4 hilos paralelos** da servicio fluido a un grupo de **15 a 25 personas** trabajando de forma normal.
 En la fase de pruebas se validará si conviene mantener `Top-K = 3` (apoyado en el *reranker*) o ampliar `-c` según el consumo real de VRAM con `Qwen3-8B`.
@@ -90,9 +90,40 @@ Para exprimir al máximo nuestro equipo sin privilegios de administrador y mante
 * **Modelo y motor generativo:** Ejecutamos `llama-server.exe` cargando **`Qwen3-8B` en formato GGUF (`Q4_K_M`, ~5 GB)** íntegramente en la GPU (`-ngl 99`) con ***Flash Attention* (`-fa`)** activado para optimizar el uso de memoria en la atención.
 * **Control de concurrencia:** Añadimos los argumentos **`--parallel 4 -c 8192`** para atender hasta 4 consultas en paralelo de forma estable sin desbordar los 8 GB de VRAM.
 
+#### Guía de Instalación y Despliegue: `llama-server` + `Qwen3-8B`
+
+1. **Descarga de `llama-server`:**
+   1. Accede a los [Releases oficiales de llama.cpp en GitHub](https://github.com).
+   2. Descarga el paquete comprimido para Windows acorde a tu hardware (para nuestra NVIDIA RTX A1000, la compilación con soporte CUDA como `win-cuda-12.4-x64`, o bien `win-cpu-x64` / `win-vulkan` según el equipo de pruebas).
+   3. Descomprime el contenido dentro de la carpeta del proyecto (por ejemplo, `TU_RUTA\Proyecto\llama-bin\`).
+
+2. **Descarga del modelo `Qwen3-8B`:**
+   1. Descarga el archivo **`Qwen3-8B-Q4_K_M.gguf`** desde el [repositorio oficial de Qwen3-8B-GGUF en Hugging Face](https://huggingface.co).
+   2. Guárdalo dentro de una carpeta destinada a almacenar los modelos que vayas a usar (por ejemplo, `TU_RUTA\Proyecto\Modelos\`).
+
+3. **Arranque del servidor con control de concurrencia en PowerShell:**
+   1. Abre una terminal de **PowerShell** y sitúate dentro de la carpeta de los binarios del servidor *(usa comillas si la ruta contiene espacios)*:
+      ```powershell
+      cd "TU_RUTA\Proyecto\llama-bin"
+      ```
+   2. Ejecuta el servidor apuntando al modelo local mediante ruta relativa (`..\Modelos\...`) e incluyendo los parámetros de concurrencia (`--parallel 4 -c 8192`):
+      ```powershell
+      .\llama-server.exe -m "..\Modelos\Qwen3-8B-Q4_K_M.gguf" --jinja -ngl 99 -fa on --parallel 4 -c 8192 --port 8080 --temp 0.6 --top-k 20 --top-p 0.95 --min-p 0 --presence-penalty 1.5 --no-context-shift
+      ```
+
+4. **Verificación, Uso y Detención:**
+   * **Confirmación de arranque y concurrencia:** El servidor estará operativo cuando la consola confirme la creación de las 4 ranuras de 2.048 tokens y el puerto de escucha:
+     ```text
+     load_model: initializing, n_slots = 4, n_ctx_slot = 2048, kv_unified = 'false'
+     server_on_li: listening on http://127.0.0.1:8080
+     ```
+   * **Interfaz Web:** Accesible desde cualquier navegador en **`http://127.0.0.1:8080`**.
+   * **Detención segura:** Pulsa **`Ctrl + C`** en la ventana de PowerShell.
+
 ### Capa CPU (Intel Core Ultra 7 265) y RAM (36,5 GB libres)
 
 * **Cálculo de *embeddings* híbridos:** Utilizamos **`BAAI/bge-m3`** (~2,27 GB en RAM) ejecutado íntegramente en CPU, descartando modelos limitados a 512 tokens como `intfloat/multilingual-e5-small` para no truncar nuestros bloques de 1.000 tokens. Gracias a los 20 núcleos del procesador, el vector de cada consulta se calcula en **menos de 30 milisegundos**.
 * **Base de datos vectorial:** Optamos por **Qdrant en modo embebido** (`qdrant-client`, persistido localmente en `./storage/qdrant_db`), descartando FAISS y ChromaDB por su falta de soporte nativo completo para vectores híbridos (densos + dispersos de `bge-m3`) y su menor flexibilidad en filtrado y concurrencia. Funciona dentro del propio proceso Python sin Docker ni privilegios de administrador.
 * **Ingesta mensual (`actualizar_docs.py`):** Mantenemos un script en Python para procesar la base consolidada **`Base_de_Conocimiento_Unificada.md`** (~100 páginas) mediante fragmentación en dos pasos (`1.000` tokens con `150` de solapamiento), regenerar los índices en Qdrant embebido y reiniciar el servicio.
 * **API, enrutado ligero e interfaz web (`app.py`):** Centralizamos la orquestación en `app.py` con **FastAPI**, que sirve una interfaz sencilla en **HTML/JS puro**, ejecuta un **Router Semántico ligero en CPU** (para filtrado previo de dominio, derivación de urgencias y registro estadístico anonimizado conforme al RGPD Art. 9) y retransmite las respuestas de `llama-server` mediante ***streaming*** para que el usuario vea aparecer el texto progresivamente sin esperas muertas.
+
