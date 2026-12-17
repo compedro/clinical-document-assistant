@@ -93,12 +93,12 @@ Para exprimir al máximo nuestro equipo sin privilegios de administrador y mante
 #### Guía de Instalación y Despliegue: `llama-server` + `Qwen3-8B`
 
 1. **Descarga de `llama-server`:**
-   1. Accede a los [Releases oficiales de llama.cpp en GitHub](https://github.com).
+   1. Accede a los [Releases oficiales de llama.cpp en GitHub](https://github.com/ggml-org/llama.cpp/releases).
    2. Descarga el paquete comprimido para Windows acorde a tu hardware (para nuestra NVIDIA RTX A1000, la compilación con soporte CUDA como `win-cuda-12.4-x64`, o bien `win-cpu-x64` / `win-vulkan` según el equipo de pruebas).
    3. Descomprime el contenido dentro de la carpeta del proyecto (por ejemplo, `TU_RUTA\Proyecto\llama-bin\`).
 
 2. **Descarga del modelo `Qwen3-8B`:**
-   1. Descarga el archivo **`Qwen3-8B-Q4_K_M.gguf`** desde el [repositorio oficial de Qwen3-8B-GGUF en Hugging Face](https://huggingface.co).
+   1. Descarga el archivo **`Qwen3-8B-Q4_K_M.gguf`** desde el [repositorio oficial de Qwen3-8B-GGUF en Hugging Face](https://huggingface.co/Qwen/Qwen3-8B-GGUF/tree/main).
    2. Guárdalo dentro de una carpeta destinada a almacenar los modelos que vayas a usar (por ejemplo, `TU_RUTA\Proyecto\Modelos\`).
 
 3. **Arranque del servidor con control de concurrencia en PowerShell:**
