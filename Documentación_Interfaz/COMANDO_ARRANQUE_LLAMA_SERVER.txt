@@ -1,0 +1,5 @@
+﻿# Terminal 1 - Arrancar llama-server (ajusta rutas)
+.\llama-server\llama-server.exe -m ".\modelos\Qwen3-8B-Q4_K_M.gguf" --host 127.0.0.1 --port 8080 --api-key sk-local-dev -ngl 99 -fa on --parallel 4 -c 8192 --reasoning-budget 0
+
+# Verificación:
+# http://127.0.0.1:8080/health
