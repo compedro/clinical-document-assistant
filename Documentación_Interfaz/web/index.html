@@ -1,0 +1,224 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Asistente clínico documental basado en RAG para consulta de información sobre colangiocarcinoma y tumores de vías biliares.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0f6f78">
+  <title>Asistente Clínico Documental | Tumores de Vías Biliares</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='8' width='32' height='32' fill='%230f6f78'/%3E%3Cpath d='M9 16h14M16 9v14' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%23bfe7e3' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Skip link para accesibilidad por teclado -->
+  <a class="skip-link" href="#chat-input">Saltar al campo de consulta</a>
+
+  <div class="app" id="app">
+    <!-- Barra lateral / panel informativo -->
+    <aside class="sidebar" id="sidebar" aria-label="Panel informativo">
+      <div class="sidebar__inner">
+        <div class="brand">
+          <div class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M7.5 7.5c2.2-2.2 6.8-2.2 9 0s2.2 6.8 0 9-6.8 2.2-9 0-2.2-6.8 0-9Z" stroke="currentColor" stroke-width="1.4" opacity=".75"/>
+            </svg>
+          </div>
+          <div class="brand__text">
+            <p class="brand__eyebrow">Proyecto RAG clínico</p>
+            <p class="brand__name">Asistente Documental</p>
+          </div>
+        </div>
+
+        <div class="sidebar__section">
+          <h2 class="sidebar__heading">Ámbito de consulta</h2>
+          <p class="sidebar__text">
+            Este asistente responde preguntas basándose exclusivamente en la documentación clínica
+            consolidada sobre <strong>colangiocarcinoma</strong> y <strong>tumores de vías biliares</strong>
+            (guías ESMO, consenso clínico 2026 y materiales ATUVIBI).
+          </p>
+        </div>
+
+        <div class="sidebar__section">
+          <h2 class="sidebar__heading">Consultas sugeridas</h2>
+          <p class="sidebar__hint">Selecciona una pregunta para comenzar.</p>
+          <div class="suggestions" id="suggestions" aria-label="Consultas sugeridas">
+            <button type="button" class="suggestion-btn" data-query="¿Qué terapias dirigidas existen para mutaciones de IDH1 y FGFR2 en colangiocarcinoma?">
+              <span class="suggestion-btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3H7a2 2 0 0 0-2 2v2m0 6v4a2 2 0 0 0 2 2h2m6-16h2a2 2 0 0 1 2 2v2m0 6v4a2 2 0 0 1-2 2h-2"/><path d="m9 12 2 2 4-5"/></svg>
+              </span>
+              <span class="suggestion-btn__text">Terapias dirigidas para IDH1 y FGFR2</span>
+            </button>
+            <button type="button" class="suggestion-btn" data-query="¿Cuáles son los síntomas de una obstrucción biliar?">
+              <span class="suggestion-btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="8"/></svg>
+              </span>
+              <span class="suggestion-btn__text">Síntomas de obstrucción biliar</span>
+            </button>
+            <button type="button" class="suggestion-btn" data-query="¿Qué pruebas diagnósticas se recomiendan para el colangiocarcinoma?">
+              <span class="suggestion-btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 11h6M9 15h4"/><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5"/></svg>
+              </span>
+              <span class="suggestion-btn__text">Pruebas diagnósticas recomendadas</span>
+            </button>
+            <button type="button" class="suggestion-btn" data-query="¿Qué opciones de tratamiento sistémico de primera línea existen?">
+              <span class="suggestion-btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 3h4M8 7h8l-1 12a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2L8 7Z"/><path d="M9 11h6"/></svg>
+              </span>
+              <span class="suggestion-btn__text">Tratamiento sistémico de primera línea</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar__section sidebar__section--notice">
+          <div class="notice notice--warning">
+            <div class="notice__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 8v5M12 16h.01"/><path d="M10.3 4.5 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3l-7.9-13.5a2 2 0 0 0-3.4 0Z"/></svg>
+            </div>
+            <div class="notice__body">
+              <p class="notice__title">Aviso importante</p>
+              <p class="notice__text">
+                Información orientativa basada en documentación clínica. <strong>No sustituye</strong>
+                el criterio de un profesional sanitario ni debe usarse para urgencias médicas.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar__footer">
+          <p class="sidebar__meta">
+            <span class="status-dot" id="status-dot" data-status="idle" aria-hidden="true"></span>
+            <span id="status-text">Listo para consultar</span>
+          </p>
+          <p class="sidebar__meta sidebar__meta--muted">Respuestas generadas con recuperación documental (RAG) local.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zona principal -->
+    <div class="main">
+      <header class="topbar">
+        <button type="button" class="topbar__menu-btn" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Abrir panel informativo">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="topbar__title-group">
+          <p class="topbar__eyebrow">Base de conocimiento clínica</p>
+          <h1 class="topbar__title">Consulta sobre tumores de vías biliares</h1>
+        </div>
+
+        <div class="topbar__actions">
+          <button type="button" class="btn btn--ghost" id="btn-new-chat" aria-label="Iniciar una nueva conversación" title="Nueva conversación">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+            </svg>
+            <span class="btn__label">Nueva consulta</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="chat" id="chat-main">
+        <div class="chat__messages" id="chat-messages" aria-live="polite" aria-relevant="additions" aria-label="Historial de conversación">
+          <!-- Mensaje de bienvenida inicial -->
+          <article class="message message--assistant message--welcome" id="welcome-message">
+            <div class="message__avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M12 3v18M3 12h18" stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="7.5" opacity=".75"/>
+              </svg>
+            </div>
+            <div class="message__content">
+              <p class="message__role">Asistente clínico documental</p>
+              <div class="message__bubble">
+                <p class="message__text">
+                  Hola. Soy el asistente documental del proyecto sobre <strong>colangiocarcinoma y tumores de vías biliares</strong>.
+                </p>
+                <p class="message__text">
+                  Puedo ayudarte a consultar la documentación clínica consolidada (guías ESMO, consenso 2026 y materiales ATUVIBI).
+                  Formula tu pregunta con la mayor precisión posible; por ejemplo, indicando el tema clínico, la prueba o el tratamiento que te interesa.
+                </p>
+                <p class="message__text message__text--muted">
+                  Mis respuestas se generan únicamente a partir de los fragmentos recuperados de la base documental. Si la información no está disponible, te lo indicaré explícitamente.
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Indicador de estado accesible fuera del live region de mensajes -->
+        <div class="sr-only" id="sr-status" role="status" aria-live="assertive" aria-atomic="true"></div>
+      </main>
+
+      <footer class="composer-area">
+        <div class="composer-shell">
+          <form class="composer" id="chat-form" novalidate>
+            <label class="sr-only" for="chat-input">Escribe tu consulta clínica</label>
+            <div class="composer__input-wrap">
+              <textarea
+                id="chat-input"
+                class="composer__input"
+                name="message"
+                rows="1"
+                maxlength="2000"
+                placeholder="Escribe tu consulta sobre tumores de vías biliares..."
+                autocomplete="off"
+                spellcheck="true"
+                aria-describedby="composer-help composer-counter"
+                required
+              ></textarea>
+              <div class="composer__toolbar">
+                <p class="composer__help" id="composer-help">
+                  <kbd>Enter</kbd> para enviar · <kbd>Mayús</kbd> + <kbd>Enter</kbd> para salto de línea
+                </p>
+                <p class="composer__counter" id="composer-counter" aria-label="Contador de caracteres">
+                  <span id="char-count">0</span>/2000
+                </p>
+              </div>
+            </div>
+
+            <div class="composer__actions">
+              <button type="button" class="btn btn--secondary composer__stop" id="btn-stop" aria-label="Detener respuesta" hidden>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <rect x="7" y="7" width="10" height="10" rx="1.5"/>
+                </svg>
+                <span class="btn__label">Detener</span>
+              </button>
+              <button type="submit" class="btn btn--primary composer__send" id="btn-send" aria-label="Enviar consulta">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="btn__label">Enviar</span>
+              </button>
+            </div>
+          </form>
+
+          <p class="composer-disclaimer">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" class="composer-disclaimer__icon">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3 2" stroke-linecap="round"/>
+            </svg>
+            Las respuestas pueden contener errores. Verifica siempre la información con la fuente clínica original y con un profesional sanitario.
+          </p>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Overlay para cerrar sidebar en móvil -->
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+  </div>
+
+  <noscript>
+    <div class="noscript-banner" role="alert">
+      <strong>JavaScript desactivado.</strong> Esta interfaz necesita JavaScript para enviar consultas y mostrar respuestas en tiempo real.
+    </div>
+  </noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
