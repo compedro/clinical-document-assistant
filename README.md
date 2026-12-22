@@ -4,7 +4,7 @@ Proyecto de fin de grado con vocación de aplicación real en una asociación de
 
 Hemos desplegado un **entorno de inferencia local** en espacio de usuario basado en el servidor **`llama-server`** (`llama.cpp`), ejecutando el **modelo pequeño de lenguaje (SLM) de pesos abiertos `Qwen3-8B` cuantizado en formato GGUF (`Q4_K_M`)** mediante aceleración por hardware **CUDA** en una GPU de 8 GB de VRAM, integrado con un **backend en Python/FastAPI**, *embeddings* híbridos **`BAAI/bge-m3`** y persistencia en **Qdrant embebido** sobre CPU/RAM.
 
-> **Estado actual:** arquitectura técnica y preparación documental completadas (Fase 1). Pendiente de implementación de los scripts de ingesta, backend e interfaz y su validación con la batería de pruebas clínicas.
+> **Estado actual:** prototipo RAG híbrido modular validado en consola (`BAAI/bge-m3` en CPU + Qdrant embebido + `llama-server` con `Qwen3-8B` y túnel HTTPS) y guía de despliegue publicada en `docs/`. Pendiente de integración en el backend FastAPI (`app.py`), Router Semántico, interfaz web y batería final de pruebas clínicas.
 
 ---
 
@@ -55,6 +55,7 @@ El sistema está diseñado para ejecutarse en **Windows 11 Education sin privile
 3. [`docs/03-preparacion-datos-rag.md`](docs/03-preparacion-datos-rag.md) — Pipeline ETL, consolidación en Markdown, selección de `BAAI/bge-m3` y Qdrant embebido.
 4. [`docs/04-seleccion-modelo-qwen3-8b.md`](docs/04-seleccion-modelo-qwen3-8b.md) — Evaluación comparativa de SLMs y justificación clínica/técnica de `Qwen3-8B`.
 5. [`docs/Router semántico vs Rag híbrido - Comparativa.pdf`](docs/Router%20sem%C3%A1ntico%20vs%20Rag%20h%C3%ADbrido%20-%20Comparativa.pdf) — Informe de investigación previo sobre *Router Semántico*, privacidad RGPD y evaluación de *GraphRAG*.
+6. [`docs/Guía_Operativa_Despliegue_desde_Cero.md`](docs/Gu%C3%ADa_Operativa_Despliegue_desde_Cero.md) — Guía paso a paso para replicar el despliegue desde cero en Windows 11 sin privilegios hasta el prototipo validado en consola (incluye `test_bge_m3.py`, `ingest.py` y `retriever.py`).
 
 ---
 
@@ -169,6 +170,12 @@ Registro cronológico de pasos. Cada entrada indica **qué se decidió**, **por 
 - Validado el arranque de `llama-server.exe` con los *flags* definitivos de concurrencia (`-ngl 99 -fa on --parallel 4 -c 8192 --reasoning-budget 0` en `127.0.0.1:8080`), ocupando **7.221 MiB (~7,05 GB) de VRAM** en la RTX A1000 (967 MiB libres) con 4 *slots* de `2.048` tokens (`n_ctx_slot = 2048`).
 - Comprobado el flujo *end-to-end* mediante búsqueda híbrida RRF (`Top-K = 5`) en `src/retriever.py`, obteniendo respuestas fieles con cita de sección en consultas clínicas (fármacos dirigidos `IDH1`/`FGFR2` y sintomatología de obstrucción biliar) y abstención estricta (*"No dispongo de esa información en la documentación."*) en preguntas trampa fuera de dominio.
 - **Queda abierto:** integrar la lógica en el backend **FastAPI (`app.py`)** cargando los modelos una sola vez en memoria, alinear la segmentación de cuatro niveles (`H1–H4`) y el `MarkdownTextSplitter` definitivo, incorporar el Router Semántico ligero en CPU con registro RGPD Art. 9, ajustar `Top-K` (o los *slots* de contexto) para no desbordar `n_ctx_slot = 2048` bajo concurrencia, y documentar el despliegue completo en `docs/`.
+
+### Paso 14 — Documentación operativa para replicación en otros equipos
+
+- Publicada en `docs/` la **Guía Operativa de Despliegue desde Cero** para equipos Windows 11 sin privilegios de administrador con GPU de 8 GB de VRAM.
+- Incorporados en la guía los scripts funcionales del prototipo (`src/test_bge_m3.py`, `src/ingest.py` y `src/retriever.py`) e instrucciones para solicitar `Base_de_Conocimiento_Unificada.md` por canal privado sin exponer el corpus en el repositorio público.
+- **Queda abierto:** integrar el flujo en `app.py` (FastAPI) con Router Semántico y registro RGPD Art. 9, y actualizar la guía cuando el túnel apunte al servidor web definitivo.
 
 ---
 
